@@ -4,10 +4,12 @@
 #include <lauxlib.h>
 
 #include <net/if.h>
+#include <stdatomic.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 
 #include "config.h"
@@ -18,16 +20,26 @@
 #endif
 
 // Accessed via [drp_config_get]
-static DrpConfig globalConfig;
+static _Atomic(DrpConfig *) const globalConfig = &(DrpConfig){
+  .state = nullptr,
+};
 
-const DrpConfig *drp_config_get(void) {
-  return &globalConfig;
+_Atomic(DrpConfig *) drp_config_get(void) {
+  return globalConfig;
 }
 
 // TODO: Handle IPv6 and non-UDP DNS requests
 // Assumes [handler->ip] is allocated.
 // Return NULL on error.
-const Handler *drp_config_lua_get_handler(const DrpConfig * config, Handler *const handler, const char *domain) {
+const Handler *drp_config_lua_get_handler(const _Atomic(DrpConfig *) config, Handler *const handler, const char *domain) {
+  bool lock = atomic_flag_test_and_set(&config->lock);
+
+  // Spinlock
+  while (lock) {
+    usleep(100);
+    lock = atomic_flag_test_and_set(&config->lock);
+  }
+
   lua_State *L = config->state;
 
   lua_getglobal(L, "drp");
@@ -48,6 +60,11 @@ const Handler *drp_config_lua_get_handler(const DrpConfig * config, Handler *con
     LOG_ERROR("drp.handler returned a non-table");
     return nullptr;
   }
+  lua_getfield(L, -1, "port");
+  if (lua_isinteger(L, -1)) {
+    handler->port = lua_tointeger(L, -1);
+    lua_pop(L, 1);
+  }
 
   const char *strPtr = nullptr;
 
@@ -65,14 +82,33 @@ const Handler *drp_config_lua_get_handler(const DrpConfig * config, Handler *con
   }
   lua_pop(L, 1);
   
+  atomic_flag_clear(&config->lock);
 
   return handler;
 }
 
 
+enum ConfigReloadResult drp_config_reload(const _Atomic(DrpConfig *) config, const char *configPath) {
+  bool locked = atomic_flag_test_and_set(&config->lock);
+  if (locked) {
+    return CRR_RESULT_LOCKED;
+  }
+
+  lua_State *const L = config->state;
+  LOG_PRINT("Reloading Lua config\n");
+  if (luaL_dofile(L, configPath) != LUA_OK) {
+    LOG_ERROR("Failed to load lua config: %s\n", lua_tostring(L, -1));
+    lua_close(L);
+    return CRR_RESULT_ERR;
+  }
+
+  atomic_flag_clear(&config->lock);
+  return CRR_RESULT_OK;
+}
+
 int drp_config_load(const char *filename) {
   LOG_PRINT("Creating new Lua state\n");
-  lua_State *L = luaL_newstate();
+  lua_State *const L = luaL_newstate();
   luaL_openlibs(L);
   //luaopen_math(L);
   //luaopen_io(L);
@@ -91,7 +127,6 @@ int drp_config_load(const char *filename) {
   lua_pop(L, lua_gettop(L));
   LOG_PRINT("Loaded lua config\n");
 
-
-  globalConfig.state = L;
+  globalConfig->state = L;
   return 0;
 }

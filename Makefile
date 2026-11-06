@@ -12,10 +12,16 @@ LUA_LIB=lua
 
 
 
-$(BUILD_DIR)/drp: $(BUILD_DIR)/main.o $(BUILD_DIR)/listener.o $(BUILD_DIR)/packet.o $(BUILD_DIR)/config.o
+$(BUILD_DIR)/drp: $(BUILD_DIR)/main.o $(BUILD_DIR)/listener.o $(BUILD_DIR)/packet.o $(BUILD_DIR)/config.o $(BUILD_DIR)/parser.o $(BUILD_DIR)/dstring.o
 	$(CC) $^ -o $@ $(LFLAGS)
 
 $(BUILD_DIR)/config.o: $(SRC_DIR)/config.c $(SRC_DIR)/config.h
+	$(CC) -c $(CFLAGS) $< -o $@ $(IFLAGS)
+
+$(BUILD_DIR)/parser.o: $(SRC_DIR)/parser.c $(SRC_DIR)/parser.h $(SRC_DIR)/packet.h $(SRC_DIR)/dstring.h
+	$(CC) -c $(CFLAGS) $< -o $@ $(IFLAGS)
+
+$(BUILD_DIR)/dstring.o: $(SRC_DIR)/dstring.c $(SRC_DIR)/dstring.h 
 	$(CC) -c $(CFLAGS) $< -o $@ $(IFLAGS)
 
 $(BUILD_DIR)/packet.o: $(SRC_DIR)/packet.c $(SRC_DIR)/packet.h

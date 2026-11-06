@@ -4,6 +4,7 @@
 #include <net/if.h>
 #include <lua.h>
 #include <netinet/in.h>
+#include <stdatomic.h>
 #include <stdint.h>
 
 #ifndef IP_ADDRESS_STR_LENGTH
@@ -20,6 +21,11 @@ enum DnsIPVersion: uint8_t {
   DNS_PROTO_IPv6 = 1,
 };
 
+enum ConfigReloadResult {
+  CRR_RESULT_ERR = -1,
+  CRR_RESULT_OK = 0,
+  CRR_RESULT_LOCKED = 1
+};
 
 typedef struct Handler {
   char ifname[IFNAMSIZ];
@@ -33,13 +39,14 @@ typedef struct Handler {
 
 typedef struct DrpConfig {
   lua_State *state;
+  atomic_flag lock;
 } DrpConfig;
 
-const DrpConfig *drp_config_get(void);
+_Atomic(DrpConfig *) drp_config_get(void);
 int drp_config_load(const char *filename);
-// const Handler *drp_config_get_handler(DrpConfig *config);
+enum ConfigReloadResult drp_config_reload(const _Atomic(DrpConfig *) config, const char *configPath);
 
 // Assumes [handler->ip] is allocated
 // Return [nullptr] on error
-const Handler *drp_config_lua_get_handler(const DrpConfig * config, Handler *const handler, const char *domain);
+const Handler *drp_config_lua_get_handler(const _Atomic(DrpConfig *) config, Handler *const handler, const char *domain);
 #endif

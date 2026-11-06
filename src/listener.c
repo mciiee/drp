@@ -1,8 +1,9 @@
 #include "listener.h"
 #include "cliopts.h"
+#include "config.h"
 #include "log.h"
 
-#include <bits/pthreadtypes.h>
+#include <assert.h>
 #include <errno.h>
 #include <net/if.h>
 #include <netinet/in.h>
@@ -22,6 +23,7 @@
 #include <sched.h>
 
 #include "packet.h"
+#include "parser.h"
 
 #ifndef THREAD_COUNT
 #define THREAD_COUNT 2
@@ -64,10 +66,43 @@ static int drp_bind(const char *ifname, in_addr_t address, uint16_t port) {
 }
 
 
-// TODO: Implement message handling
-static void *drp_server_thread_work(void *data) {
-  Packet *packet = (Packet *)data;
+static void drp_debug_print_msg(uint8_t *data, size_t len) {
+  printf("\n------------MSG START-----------");
+  for (size_t i = 0; i < len; i++) {
+    if (i % 8 == 0) {
+      printf("\n");
+    }
+    printf("%x ", data[i]);
+  }
   
+  printf("\n------------MSG END-------------\n");
+}
+
+//static int drp_server_send_dns_request_ipv4_port(int af, char ip[static IP_ADDRESS_STR_LENGTH + 1], uint16_t port) {
+//  assert(af == AF_INET || af == AF_INET6);
+//  union IPAddress addr;
+//  inet_pton(af, ip, &addr);
+//
+//}
+
+static void *drp_server_thread_work(void *data) {
+  packet *restrict packet = data;
+
+  sendto(packet->fd, packet->msg, packet->size, 0, &packet->clientAddr, packet->clientAddrSize);
+  const auto restrict parsedPacket = drp_parser_parse_packet(packet);
+
+  Handler handler;
+  const auto config = drp_config_get();
+  drp_config_lua_get_handler(config, &handler, parsedPacket->questions->name);
+
+  //drp_server_send_dns_request_ipv4_port(handler.ip, handler.port); 
+  printf("Domain: \"%s\"\n", parsedPacket->questions->name);
+  printf("[Handler] ip: %s, port: %u, ifname: %s\n", handler.ip, handler.port, handler.ifname);
+  
+
+
+  drp_parser_parsed_packet_free(parsedPacket);
+
   free(packet);
   return nullptr;
 }
@@ -97,13 +132,14 @@ int drp_server_start(const char *ifname, in_addr_t address, uint16_t port) {
   
   pthread_t threads[1];
 
-  uint8_t buffer[512] = {'\0'};
-  struct sockaddr_in addr;
-  socklen_t addrSize = sizeof(addr);
+  constexpr uint64_t DNS_MESSAGE_MAX_SIZE = 65535;
+  uint8_t buffer[DNS_MESSAGE_MAX_SIZE] = {'\0'};
+  struct sockaddr_in clientAddr;
+  socklen_t addrSize = sizeof(clientAddr);
 
   LOG_PRINT("Server started\n");
 
-  Packet *packet = nullptr;
+  packet *packet = nullptr;
   bool run = true;
   size_t received = 0;
   size_t i = 0;
@@ -111,7 +147,7 @@ int drp_server_start(const char *ifname, in_addr_t address, uint16_t port) {
   //const atomic_bool trueVal = true;
   
   while (run) {
-    received = recvfrom(sockfd, buffer, sizeof(buffer)/sizeof(buffer[0]), MSG_DONTWAIT, &addr, &addrSize);
+    received = recvfrom(sockfd, buffer, sizeof(buffer)/sizeof(buffer[0]), MSG_DONTWAIT, &clientAddr, &addrSize);
     if (received == (size_t)-1) {
       noMsg = true;
       if (!noMsg) {
@@ -121,9 +157,11 @@ int drp_server_start(const char *ifname, in_addr_t address, uint16_t port) {
     }
     noMsg = false;
 
-    packet = Packet_copy_message(buffer, received);
-    pthread_create(&threads[0], nullptr, drp_server_thread_work, packet);
-    LOG_PRINT("Started thread %zu work\n", i);
+    packet = drp_packet_copy_message(buffer, received, sockfd, clientAddr, addrSize);
+    drp_server_thread_work(packet);
+    //drp_debug_print_msg(buffer, received);
+    //pthread_create(&threads[0], nullptr, drp_server_thread_work, packet);
+    //LOG_PRINT("Started thread %zu work\n", i);
   }
   
 
