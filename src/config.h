@@ -27,26 +27,26 @@ enum ConfigReloadResult {
   CRR_RESULT_LOCKED = 1
 };
 
-typedef struct Handler {
+typedef struct drp_dns_handler {
   char ifname[IFNAMSIZ];
   char ip[IP_ADDRESS_STR_LENGTH];
   uint16_t port;
   enum DnsTransportProtocol proto;
   enum DnsIPVersion ipv;
-} Handler;
+} drp_dns_handler;
 
 
 
-typedef struct DrpConfig {
+typedef struct drp_config {
   lua_State *state;
   atomic_flag lock;
-} DrpConfig;
+} drp_config;
 
-_Atomic(DrpConfig *) drp_config_get(void);
+_Atomic(drp_config *) drp_config_get(void);
 int drp_config_load(const char *filename);
-enum ConfigReloadResult drp_config_reload(const _Atomic(DrpConfig *) config, const char *configPath);
+enum ConfigReloadResult drp_config_reload(const _Atomic(drp_config *) config, const char *configPath);
 
 // Assumes [handler->ip] is allocated
 // Return [nullptr] on error
-const Handler *drp_config_lua_get_handler(const _Atomic(DrpConfig *) config, Handler *const handler, const char *domain);
+const drp_dns_handler *drp_config_lua_get_handler(const _Atomic(drp_config *) config, drp_dns_handler *const handler, const char *domain);
 #endif

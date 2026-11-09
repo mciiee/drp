@@ -91,13 +91,22 @@ static void *drp_server_thread_work(void *data) {
   sendto(packet->fd, packet->msg, packet->size, 0, &packet->clientAddr, packet->clientAddrSize);
   const auto restrict parsedPacket = drp_parser_parse_packet(packet);
 
-  Handler handler;
+  drp_dns_handler handler;
   const auto config = drp_config_get();
-  drp_config_lua_get_handler(config, &handler, parsedPacket->questions->name);
+  auto err = drp_config_lua_get_handler(config, &handler, parsedPacket->questions->name);
+
+  if (err == nullptr) {
+    LOG_ERROR("Failed to get a handler for \"%s\"\n", parsedPacket->questions->name);
+    drp_parser_parsed_packet_free(parsedPacket);
+    free(packet);
+    return nullptr;
+  }
 
   //drp_server_send_dns_request_ipv4_port(handler.ip, handler.port); 
-  printf("Domain: \"%s\"\n", parsedPacket->questions->name);
-  printf("[Handler] ip: %s, port: %u, ifname: %s\n", handler.ip, handler.port, handler.ifname);
+
+  //printf("Domain: \"%s\"\n", parsedPacket->questions->name);
+  //printf("[Handler] ip: %s, port: %u, ifname: %s\n", handler.ip, handler.port, handler.ifname);
+  
   
 
 

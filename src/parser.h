@@ -42,41 +42,26 @@ constexpr uint8_t DNS_HEADER_NUMBER_OF_ADDITIONAL_RRS_OFFSET = 10;
 
 constexpr uint8_t DNS_HEADER_QUESTIONS_OFFSET = 12;
 
-enum L3Protocol: uint8_t {
-  PROCOTOL_UNKNOWN = 0x0,
-  PROTOCOL_ICMP = 0x1,
-  PROTOCOL_IGMP = 0x2,
-  PROTOCOL_TCP = 0x6,
-  PROTOCOL_UDP = 0x11,
-  PROTOCOL_OSPF = 0x59,
-  PROTOCOL_SCTP = 0x84,
-  PROTOCOL_ICMPv6 = 0x3a,
-};
+// enum L3Protocol: uint8_t {
+//   PROCOTOL_UNKNOWN = 0x0,
+//   PROTOCOL_ICMP = 0x1,
+//   PROTOCOL_IGMP = 0x2,
+//   PROTOCOL_TCP = 0x6,
+//   PROTOCOL_UDP = 0x11,
+//   PROTOCOL_OSPF = 0x59,
+//   PROTOCOL_SCTP = 0x84,
+//   PROTOCOL_ICMPv6 = 0x3a,
+// };
 
-enum L2Protocol: uint16_t {
-  PROTOCOL_UNKNOWN = 0x0,
-  PROTOCOL_IPV4 = 0x0800,
-  PROTOCOL_IPV6 = 0x86dd,
-  PROTOCOL_ARP = 0x0806,
-  VLAN_TAG = 0x8100, 
-  DOUBLE_VLAN_TAG = 0x88a8
-};
+// enum L2Protocol: uint16_t {
+//   PROTOCOL_UNKNOWN = 0x0,
+//   PROTOCOL_IPV4 = 0x0800,
+//   PROTOCOL_IPV6 = 0x86dd,
+//   PROTOCOL_ARP = 0x0806,
+//   VLAN_TAG = 0x8100, 
+//   DOUBLE_VLAN_TAG = 0x88a8
+// };
 
-// struct IPv4Addresses {
-//   uint32_t src_ip;
-//   uint32_t dst_ip;
-// };
-//
-//
-// struct IPv6Addresses {
-//   struct in6_addr src_ip;
-//   struct in6_addr dst_ip;
-// };
-//
-// union Addresses {
-//   struct IPv4Addresses ipv4;
-//   struct IPv6Addresses ipv6;
-// };
 
 enum DnsQType: uint16_t {
   QTYPE_A = 1,

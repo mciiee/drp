@@ -20,18 +20,18 @@
 #endif
 
 // Accessed via [drp_config_get]
-static _Atomic(DrpConfig *) const globalConfig = &(DrpConfig){
+static _Atomic(drp_config *) const globalConfig = &(drp_config){
   .state = nullptr,
 };
 
-_Atomic(DrpConfig *) drp_config_get(void) {
+_Atomic(drp_config *) drp_config_get(void) {
   return globalConfig;
 }
 
 // TODO: Handle IPv6 and non-UDP DNS requests
 // Assumes [handler->ip] is allocated.
 // Return NULL on error.
-const Handler *drp_config_lua_get_handler(const _Atomic(DrpConfig *) config, Handler *const handler, const char *domain) {
+const drp_dns_handler *drp_config_lua_get_handler(const _Atomic(drp_config *) config, drp_dns_handler *const handler, const char *domain) {
   bool lock = atomic_flag_test_and_set(&config->lock);
 
   // Spinlock
@@ -88,7 +88,7 @@ const Handler *drp_config_lua_get_handler(const _Atomic(DrpConfig *) config, Han
 }
 
 
-enum ConfigReloadResult drp_config_reload(const _Atomic(DrpConfig *) config, const char *configPath) {
+enum ConfigReloadResult drp_config_reload(const _Atomic(drp_config *) config, const char *configPath) {
   bool locked = atomic_flag_test_and_set(&config->lock);
   if (locked) {
     return CRR_RESULT_LOCKED;
