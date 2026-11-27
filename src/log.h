@@ -1,5 +1,6 @@
 #ifndef LOG_H
 #define LOG_H
+#include <stdint.h>
 #include <stdio.h>
 
 #ifdef DEBUG
@@ -18,6 +19,7 @@
 #define LOG_DEBUG(...) LOG_PRINT(__VA_ARGS__)
 #endif
 
+
 #else
 #ifndef ERROR_PREFIX
 #define ERROR_PREFIX "[ERROR] "
@@ -28,8 +30,6 @@
 #endif
 
 #endif
-
-
 #ifndef LOG_PRINT
 #define LOG_PRINT(template, ...) printf(LOG_PREFIX template __VA_OPT__(,) __VA_ARGS__)
 #endif

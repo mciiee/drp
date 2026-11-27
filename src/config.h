@@ -29,7 +29,7 @@ enum ConfigReloadResult {
 
 typedef struct drp_dns_handler {
   char ifname[IFNAMSIZ];
-  char ip[IP_ADDRESS_STR_LENGTH];
+  char ip[IP_ADDRESS_STR_LENGTH + 1];
   uint16_t port;
   enum DnsTransportProtocol proto;
   enum DnsIPVersion ipv;

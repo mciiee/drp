@@ -24,11 +24,27 @@
 
 #include "packet.h"
 #include "parser.h"
+#include "requests.h"
 
 #ifndef THREAD_COUNT
 #define THREAD_COUNT 2
 #endif
 
+[[maybe_unused]]
+static inline void drp_debug_print_msg([[maybe_unused]] uint8_t * data, [[maybe_unused]] size_t len) {
+  printf("\n------------MSG START-----------");
+  for (size_t i = 0; i < len; i++) {
+    if (i % 8 == 0) {
+      printf("\n");
+    }
+    printf("%x ", data[i]);
+  }
+  
+  printf("\n------------MSG END-------------\n");
+}
+
+
+constexpr uint64_t DNS_MESSAGE_MAX_SIZE = 65535;
 
 static int drp_bind(const char *ifname, in_addr_t address, uint16_t port) {
   int sockfd = socket(AF_INET, SOCK_DGRAM, 0);
@@ -66,18 +82,6 @@ static int drp_bind(const char *ifname, in_addr_t address, uint16_t port) {
 }
 
 
-static void drp_debug_print_msg(uint8_t *data, size_t len) {
-  printf("\n------------MSG START-----------");
-  for (size_t i = 0; i < len; i++) {
-    if (i % 8 == 0) {
-      printf("\n");
-    }
-    printf("%x ", data[i]);
-  }
-  
-  printf("\n------------MSG END-------------\n");
-}
-
 //static int drp_server_send_dns_request_ipv4_port(int af, char ip[static IP_ADDRESS_STR_LENGTH + 1], uint16_t port) {
 //  assert(af == AF_INET || af == AF_INET6);
 //  union IPAddress addr;
@@ -85,10 +89,31 @@ static void drp_debug_print_msg(uint8_t *data, size_t len) {
 //
 //}
 
-static void *drp_server_thread_work(void *data) {
-  packet *restrict packet = data;
+//static void drp_server_forward_dns_request(const packet *restrict packet, const parsed_packet *restrict parsedPacket) {
+//  parsedPacket.
+//}
 
-  sendto(packet->fd, packet->msg, packet->size, 0, &packet->clientAddr, packet->clientAddrSize);
+static int drp_server_forward_request_to_server(const packet *restrict packet, const drp_dns_handler *handler) {
+  uint8_t buffer[DNS_MESSAGE_MAX_SIZE];
+  const size_t bufferSize = sizeof(buffer);
+  int received = drp_requests_send_dns_request(AF_INET, SOCK_DGRAM, handler->ip, handler->port, packet->msg, packet->size, buffer, bufferSize);
+  LOG_PRINT("Send DNS request, received: %i\n", received);
+  if (received < 0) {
+    LOG_ERROR("DNS request failure.\n");
+    return received;
+  }
+  // drp_debug_print_msg(buffer, received);
+  LOG_PRINT("DNS request succeeded.\n");
+  int sent = sendto(packet->fd, buffer, received, 0, &packet->clientAddr, packet->clientAddrSize);
+  LOG_PRINT("Forwarded back the DNS request\n");
+
+  return sent;
+}
+
+static void *drp_server_thread_work(void *data) {
+  const packet *restrict packet = data;
+
+  //sendto(packet->fd, packet->msg, packet->size, 0, &packet->clientAddr, packet->clientAddrSize);
   const auto restrict parsedPacket = drp_parser_parse_packet(packet);
 
   drp_dns_handler handler;
@@ -98,21 +123,16 @@ static void *drp_server_thread_work(void *data) {
   if (err == nullptr) {
     LOG_ERROR("Failed to get a handler for \"%s\"\n", parsedPacket->questions->name);
     drp_parser_parsed_packet_free(parsedPacket);
-    free(packet);
+    free((void*)packet);
     return nullptr;
   }
 
-  //drp_server_send_dns_request_ipv4_port(handler.ip, handler.port); 
-
-  //printf("Domain: \"%s\"\n", parsedPacket->questions->name);
-  //printf("[Handler] ip: %s, port: %u, ifname: %s\n", handler.ip, handler.port, handler.ifname);
-  
-  
+  drp_server_forward_request_to_server(packet, &handler);
 
 
   drp_parser_parsed_packet_free(parsedPacket);
 
-  free(packet);
+  free((void*)packet);
   return nullptr;
 }
 
@@ -141,7 +161,6 @@ int drp_server_start(const char *ifname, in_addr_t address, uint16_t port) {
   
   pthread_t threads[1];
 
-  constexpr uint64_t DNS_MESSAGE_MAX_SIZE = 65535;
   uint8_t buffer[DNS_MESSAGE_MAX_SIZE] = {'\0'};
   struct sockaddr_in clientAddr;
   socklen_t addrSize = sizeof(clientAddr);

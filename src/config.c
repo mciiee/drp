@@ -78,7 +78,8 @@ const drp_dns_handler *drp_config_lua_get_handler(const _Atomic(drp_config *) co
   lua_getfield(L, -1, "ipv4");
   if (lua_isstring(L, -1)) {
     strPtr = lua_tostring(L, -1);
-    strcpy(handler->ip, strPtr);
+    strncpy(handler->ip, strPtr, IP_ADDRESS_STR_LENGTH);
+    handler->ip[IP_ADDRESS_STR_LENGTH] = '\0';
   }
   lua_pop(L, 1);
   
