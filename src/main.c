@@ -43,11 +43,12 @@ constexpr char CLI_OPTIONS_TEMPLATE[] = {
   "  " "-p <port>" HELPER_DEFAULT_OPTION(DEFAULT_PORT) "\n"
 };
 
-int CliOptions_init(struct CliOptions *cliOptions) {
+int cli_options_set_default(struct cli_options *cliOptions) {
   cliOptions->ifname = "lo";
   cliOptions->port = 53;
   cliOptions->help = false;
   cliOptions->threadNum = 2;
+  cliOptions->addr = "0.0.0.0";;
   
   char *username = getlogin();
   if (username == nullptr) {
@@ -71,10 +72,10 @@ void help_print(int argc, char * const argv[argc]) {
   printf(CLI_OPTIONS_TEMPLATE, argv[0]);
 }
 
-void CliOptions_parse(struct CliOptions *cliOptions, int argc, char *argv[argc]) {
+void cli_options_parse(struct cli_options *cliOptions, int argc, char *argv[argc]) {
   char c = '\0';
   
-  while ((c = getopt(argc, argv, "+c:i:p:t:h")) != -1) {
+  while ((c = getopt(argc, argv, "+c:i:p:t:h:a")) != -1) {
     switch (c) {
       case 'c':
         cliOptions->configFilePath = optarg;
@@ -91,6 +92,9 @@ void CliOptions_parse(struct CliOptions *cliOptions, int argc, char *argv[argc])
       case 'h':
         cliOptions->help = true;
         break;
+      case 'a':
+        cliOptions->addr = strdup(optarg);
+        break;
     }
   }
 }
@@ -98,14 +102,14 @@ void CliOptions_parse(struct CliOptions *cliOptions, int argc, char *argv[argc])
 
 int main(int argc, char *argv[argc]) {
   int err = 0;
-  struct CliOptions cliOptions = {0};
-  err = CliOptions_init(&cliOptions);
+  struct cli_options cliOptions = {0};
+  err = cli_options_set_default(&cliOptions);
   if (err < 0) {
     LOG_ERROR("Failed to initialize CLI options: \"%s\"\n", strerror(errno));
     return EXIT_FAILURE;
   }
  
-  CliOptions_parse(&cliOptions, argc, argv);
+  cli_options_parse(&cliOptions, argc, argv);
 
   if (cliOptions.help) {
     help_print(argc, argv);
@@ -118,7 +122,7 @@ int main(int argc, char *argv[argc]) {
     return EXIT_FAILURE;
   }
 
-  int sockfd = drp_server_start("lo", INADDR_ANY, 5353);
+  int sockfd = drp_server_start("lo", INADDR_ANY, 5320);
   if (sockfd < 0) {
     return EXIT_FAILURE;
   }

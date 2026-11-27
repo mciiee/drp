@@ -3,10 +3,11 @@
 
 #include <stddef.h>
 #include <stdint.h>
-struct CliOptions {
+struct cli_options {
   char *ifname;
   char *configFilePath;
   size_t threadNum;
+  char *addr;
   uint16_t port;
   bool help;
 };
