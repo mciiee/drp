@@ -10,7 +10,7 @@ Prerequisites:
 - pkg-config
 - liblua
 
-As a typical GNU Make project - assuming that your compiler is /bin/cc - run:
+As a typical GNU Make project - assuming that your compiler is `/bin/cc` - run:
 
 `make CC=/bin/cc`
 
