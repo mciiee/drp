@@ -10,11 +10,16 @@ Prerequisites:
 - pkg-config
 - liblua
 
-
 As a typical GNU Make project - assuming that your compiler is /bin/cc - run:
+
 `make CC=/bin/cc`
 
 Then, run from the root directory:
 
 `./build/drp`
 
+## Config
+
+Scripting is done in Lua. An example config is in `example/config.lua`
+
+Config docs is WIP.
