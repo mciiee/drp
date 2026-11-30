@@ -22,6 +22,10 @@
 #include <arpa/inet.h>
 #include <sched.h>
 
+#ifdef __linux__
+#include <sys/syscall.h>
+#endif
+
 #include "packet.h"
 #include "parser.h"
 #include "requests.h"
@@ -133,25 +137,15 @@ static void *drp_server_thread_work(void *data) {
   drp_parser_parsed_packet_free(parsedPacket);
 
   free((void*)packet);
+
+  #ifdef __linux__
+  pid_t tid = syscall(SYS_gettid);
+  LOG_PRINT("Thread %d stopped\n", tid);
+  #else
+  LOG_PRINT("Thread stopped\n");
+  #endif
   return nullptr;
 }
-
-//static void print_message(size_t bufferSize, uint8_t buffer[bufferSize]) {
-//  unsigned int windowSize = bufferSize-1;
-//  for (; windowSize > 0; windowSize--) {
-//    if (buffer[windowSize] != 0) {
-//      break;
-//    }
-//  }
-//  printf("Window size: %u\n", windowSize);
-//  for (size_t i = 0; i <= windowSize; i++) {
-//    if (i % 8 == 0 && i != 0) {
-//      printf("\n");
-//    }
-//    printf("%x ", buffer[i]);
-//  }
-//  printf("\n");
-//}
 
 int drp_server_start(const char *ifname, in_addr_t address, uint16_t port) {
   int sockfd = drp_bind(ifname, address, port);
@@ -186,10 +180,7 @@ int drp_server_start(const char *ifname, in_addr_t address, uint16_t port) {
     noMsg = false;
 
     packet = drp_packet_copy_message(buffer, received, sockfd, clientAddr, addrSize);
-    drp_server_thread_work(packet);
-    //drp_debug_print_msg(buffer, received);
-    //pthread_create(&threads[0], nullptr, drp_server_thread_work, packet);
-    //LOG_PRINT("Started thread %zu work\n", i);
+    pthread_create(&threads[0], nullptr, drp_server_thread_work, packet);
   }
   
 
