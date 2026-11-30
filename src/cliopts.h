@@ -7,7 +7,8 @@ struct cli_options {
   char *ifname;
   char *configFilePath;
   size_t threadNum;
-  char *addr;
+  char *ipv4;
+  char *ipv6;
   uint16_t port;
   bool help;
 };

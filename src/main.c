@@ -33,14 +33,25 @@
 #define DEFAULT_PORT "53"
 #endif
 
+#ifndef DEFAULT_IPV4_ADDRESS
+#define DEFAULT_IPV4_ADDRESS "0.0.0.0"
+#endif
+
+#ifndef DEFAULT_IPV6_ADDRESS
+#define DEFAULT_IPV6_ADDRESS "::1"
+#endif
+
 
 
 constexpr char CLI_OPTIONS_TEMPLATE[] = {
   "Usage: %s [OPTIONS]" "\n"
   "Options: " "\n"
+  "  " "-h <- shows this message :D" "\n"
   "  " "-c <config file path>" HELPER_DEFAULT_OPTION(DEFAULT_CONFIG_PATH) "\n" 
   "  " "-i <interface>" HELPER_DEFAULT_OPTION(DEFAULT_INTERFACE) "\n"
   "  " "-p <port>" HELPER_DEFAULT_OPTION(DEFAULT_PORT) "\n"
+  "  " "-4 <IPv4 address>" HELPER_DEFAULT_OPTION(DEFAULT_IPV4_ADDRESS) "\n"
+  "  " "-6 <IPv6 address>" HELPER_DEFAULT_OPTION(DEFAULT_IPV6_ADDRESS) "\n"
 };
 
 int cli_options_set_default(struct cli_options *cliOptions) {
@@ -48,7 +59,8 @@ int cli_options_set_default(struct cli_options *cliOptions) {
   cliOptions->port = 53;
   cliOptions->help = false;
   cliOptions->threadNum = 2;
-  cliOptions->addr = "0.0.0.0";;
+  cliOptions->ipv4 = "0.0.0.0";
+  cliOptions->ipv6 = "::1";
   
   char *username = getlogin();
   if (username == nullptr) {
@@ -75,7 +87,7 @@ void help_print(int argc, char * const argv[argc]) {
 void cli_options_parse(struct cli_options *cliOptions, int argc, char *argv[argc]) {
   char c = '\0';
   
-  while ((c = getopt(argc, argv, "+c:i:p:t:h:a")) != -1) {
+  while ((c = getopt(argc, argv, "+c:i:p:t:4:6:h")) != -1) {
     switch (c) {
       case 'c':
         cliOptions->configFilePath = optarg;
@@ -92,8 +104,11 @@ void cli_options_parse(struct cli_options *cliOptions, int argc, char *argv[argc
       case 'h':
         cliOptions->help = true;
         break;
-      case 'a':
-        cliOptions->addr = strdup(optarg);
+      case '4':
+        cliOptions->ipv4 = strdup(optarg);
+        break;
+      case '6':
+        cliOptions->ipv6 = strdup(optarg);
         break;
     }
   }
