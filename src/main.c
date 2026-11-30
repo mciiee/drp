@@ -54,14 +54,7 @@ constexpr char CLI_OPTIONS_TEMPLATE[] = {
   "  " "-6 <IPv6 address>" HELPER_DEFAULT_OPTION(DEFAULT_IPV6_ADDRESS) "\n"
 };
 
-int cli_options_set_default(struct cli_options *cliOptions) {
-  cliOptions->ifname = "lo";
-  cliOptions->port = 53;
-  cliOptions->help = false;
-  cliOptions->threadNum = 2;
-  cliOptions->ipv4 = "0.0.0.0";
-  cliOptions->ipv6 = "::1";
-  
+static int set_config_default_path(struct cli_options *const restrict cliOptions) {
   char *username = getlogin();
   if (username == nullptr) {
     return -1;
@@ -80,11 +73,24 @@ int cli_options_set_default(struct cli_options *cliOptions) {
   return 0;
 }
 
-void help_print(int argc, char * const argv[argc]) {
+static int cli_options_set_default(struct cli_options *const restrict cliOptions) {
+  cliOptions->ifname = "lo";
+  cliOptions->port = 53;
+  cliOptions->help = false;
+  cliOptions->threadNum = 2;
+  cliOptions->ipv4 = "0.0.0.0";
+  cliOptions->ipv6 = nullptr;
+  
+  set_config_default_path(cliOptions);
+
+  return 0;
+}
+
+static void help_print(int argc, char * const argv[argc]) {
   printf(CLI_OPTIONS_TEMPLATE, argv[0]);
 }
 
-void cli_options_parse(struct cli_options *cliOptions, int argc, char *argv[argc]) {
+static void cli_options_parse(struct cli_options *cliOptions, int argc, char *argv[argc]) {
   char c = '\0';
   
   while ((c = getopt(argc, argv, "+c:i:p:t:4:6:h")) != -1) {
@@ -137,7 +143,7 @@ int main(int argc, char *argv[argc]) {
     return EXIT_FAILURE;
   }
 
-  int sockfd = drp_server_start("lo", INADDR_ANY, 5320);
+  int sockfd = drp_server_start(cliOptions.ifname, INADDR_ANY, cliOptions.port);
   if (sockfd < 0) {
     return EXIT_FAILURE;
   }

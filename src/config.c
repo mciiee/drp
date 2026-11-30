@@ -4,6 +4,7 @@
 #include <lauxlib.h>
 
 #include <net/if.h>
+#include <netinet/in.h>
 #include <stdatomic.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -26,6 +27,24 @@ static _Atomic(drp_config *) const globalConfig = &(drp_config){
 
 _Atomic(drp_config *) drp_config_get(void) {
   return globalConfig;
+}
+
+in_addr_t *drp_config_get_server_ipv4(_Atomic(drp_config *) const config) {
+  if (!atomic_flag_test_and_set(&config->ipv4Enable)) {
+    atomic_flag_clear(&config->ipv4Enable);
+    return nullptr;
+  }
+
+  return &config->ipv4Addr;
+}
+
+struct in6_addr_t *drp_config_get_server_ipv6(_Atomic(drp_config *) const config) {
+  if (!atomic_flag_test_and_set(&config->ipv6Enable)) {
+    atomic_flag_clear(&config->ipv6Enable);
+    return nullptr;
+  }
+
+  return config->ipv6Addr;
 }
 
 // TODO: Handle IPv6 and non-UDP DNS requests

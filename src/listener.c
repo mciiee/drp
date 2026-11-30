@@ -50,6 +50,7 @@ static inline void drp_debug_print_msg([[maybe_unused]] uint8_t * data, [[maybe_
 
 constexpr uint64_t DNS_MESSAGE_MAX_SIZE = 65535;
 
+// TODO: Add IPv6 support
 static int drp_bind(const char *ifname, in_addr_t address, uint16_t port) {
   int sockfd = socket(AF_INET, SOCK_DGRAM, 0);
   if (sockfd < 0) {

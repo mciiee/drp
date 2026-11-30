@@ -39,6 +39,10 @@ typedef struct drp_dns_handler {
 
 typedef struct drp_config {
   lua_State *state;
+  struct in6_addr_t *ipv6Addr;
+  in_addr_t ipv4Addr;
+  atomic_flag ipv4Enable;
+  atomic_flag ipv6Enable;
   atomic_flag lock;
 } drp_config;
 
